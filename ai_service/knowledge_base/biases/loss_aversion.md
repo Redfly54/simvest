@@ -35,3 +35,21 @@ Studi pada 10.000 rekening brokerage (Odean, 1998) menunjukkan saham yang dijual
 
 ## Mental Accounting Trap
 Investor sering berkata "ruginya belum nyata kalau belum dijual." Ini adalah ilusi. Kerugian sudah terjadi saat harga turun — menjual hanya mengubah kerugian dari "unrealized" ke "realized." Menahan saham merugi karena alasan psikologis ini (bukan fundamental) adalah kesalahan fatal.
+
+## Indikator Kuantitatif dalam Data Sesi
+
+Gunakan data berikut untuk mengidentifikasi loss aversion:
+
+| Signal | Threshold | Interpretasi |
+|--------|-----------|--------------|
+| Ratio hold_time loser vs winner | >2x | Jelas menahan yang rugi lebih lama |
+| Sell winner saat naik <10% | >50% transaksi jual | Ambil profit terlalu cepat |
+| Posisi merah di akhir sesi | >60% holdings | Tidak mau cut loss |
+| Avg holding time saham minus | >5 menit | Terlalu lama menahan kerugian |
+
+## Cara AI Menyebut Ini dalam Narasi
+
+Contoh kalimat yang tepat dan spesifik:
+- "Kamu menjual [TICKER] hanya 2 menit setelah naik 8%, tapi menahan [TICKER2] selama 9 menit meski sudah merah 20%. Ini adalah disposition effect klasik."
+- "Dari [N] transaksi jual kamu, [X] dilakukan saat posisi untung kecil (<10%), sementara posisi merugi kamu tahan sampai akhir sesi."
+- "Portofolio akhirmu berisi [N] posisi merah yang tidak dijual — bukan karena strategi, tapi karena secara psikologis sulit menerima kerugian."

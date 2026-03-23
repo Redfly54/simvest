@@ -38,4 +38,26 @@ Data historis IHSG menunjukkan: investor yang panic sell saat crash 2008 (-50%) 
 5. **Partial position**: Jika benar-benar tidak tahan, jual sebagian kecil dulu — ini mengurangi tekanan emosional tanpa menghancurkan posisi
 
 ## Contoh Kasus Simulasi
-Berita negatif muncul di menit ke-7. Harga saham spekualtif turun 18% dalam 60 detik. Investor panik dan menjual semua posisi di harga -18%. Di menit ke-11, harga pulih ke -5% dari harga sebelum berita. Investor kehilangan 13% yang tidak perlu hanya karena tidak bisa menahan emosi selama 4 menit.
+Berita negatif muncul di menit ke-7. Harga saham spekulatif turun 18% dalam 60 detik. Investor panik dan menjual semua posisi di harga -18%. Di menit ke-11, harga pulih ke -5% dari harga sebelum berita. Investor kehilangan 13% yang tidak perlu hanya karena tidak bisa menahan emosi selama 4 menit.
+
+## Indikator Kuantitatif dalam Data Sesi
+
+| Signal | Threshold Ringan | Threshold Berat |
+|--------|-----------------|-----------------|
+| Waktu reaksi jual setelah drop | 60-90 detik | <30 detik |
+| % portfolio dijual saat event | 30-60% | >60% sekaligus |
+| Jumlah panic sell dalam sesi | 1 kali | ≥3 kali |
+| Korelasi jual dengan news negatif | 50-70% | >80% |
+
+## Penyesuaian berdasarkan Skenario
+
+- **BEAR_CRASH**: 1 panic sell masih dapat dimaklumi — skenario sangat ekstrem
+- **BUBBLE_BURST fase 2**: Panic sell sebagian wajar, tapi panic sell semua = masalah serius
+- **BULL_STABLE**: Tidak ada excuse untuk panic sell — pasar kondusif, turun seharusnya dilihat sebagai peluang
+- **SIDEWAYS_SWING**: Panic sell di sini menunjukkan belum bisa bedakan volatilitas normal vs tanda bahaya
+
+## Kalimat Narasi yang Tepat untuk AI
+
+- "Kamu menjual [N] lembar [TICKER] dalam [X] detik setelah harga turun [Y]%. Ini terlalu cepat untuk keputusan berbasis analisis."
+- "Di menit [T], saat harga jatuh [Y]%, kamu melikuidasi [X]% portofolio. Harga kemudian pulih [Z]% dalam [W] menit."
+- "Dari [N] kali harga turun signifikan, kamu menjual [M] kali — artinya [M/N × 100]% reaksimu terhadap penurunan adalah menjual."

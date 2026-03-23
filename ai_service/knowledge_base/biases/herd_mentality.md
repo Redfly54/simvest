@@ -39,3 +39,26 @@ Ada perbedaan penting: membaca berita sebagai INPUT analisis adalah bagus. Membu
 
 ## Warren Buffett: Kontrarianisme yang Terstruktur
 "Be fearful when others are greedy, and greedy when others are fearful." Ini bukan sekedar kutipan — ini strategi yang terbukti secara empiris menghasilkan return superior dibanding mengikuti kawanan.
+
+## Indikator Kuantitatif dalam Data Sesi
+
+| Signal | Threshold Sedang | Threshold Tinggi |
+|--------|-----------------|-----------------|
+| news_triggered_ratio | 50-70% | >70% |
+| Transaksi di luar event news | <40% dari total | <20% dari total |
+| Rata-rata reaksi setelah news | 30-60 detik | <30 detik |
+| Beli saat harga sudah naik >15% post-news | 1-2 kali | ≥3 kali |
+
+## Perbedaan Herd Mentality vs Analytical Reaction
+
+AI harus membedakan:
+- **Herd**: Beli dalam <30 detik setelah news, harga sudah naik >15%, tidak ada jeda evaluasi
+- **Analytical**: Beli setelah >2 menit dari news, meski harga naik, karena ada pertimbangan sebelumnya
+
+Jika user bereaksi cepat ke news TAPI membeli di saham yang berbeda dari yang di-news → mungkin bukan herd mentality tapi ada analisis
+
+## Kalimat Narasi Spesifik
+
+- "[X]% dari semua transaksimu terjadi dalam 60 detik setelah berita. Ini menunjukkan keputusanmu lebih banyak digerakkan oleh sentimen berita daripada analisis."
+- "Kamu tidak melakukan transaksi apapun di [T] menit pertama ketika pasar tenang, tapi langsung aktif begitu berita muncul. Investor independen biasanya lebih aktif di periode tenang."
+- "Saham yang kamu beli setelah berita sudah naik rata-rata [X]% — artinya kamu hampir selalu terlambat merespons."
