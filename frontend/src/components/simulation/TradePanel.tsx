@@ -3,142 +3,183 @@ import { useState } from 'react'
 import { Company, Portfolio } from '@/types/simulation'
 import { executeTrade } from '@/lib/api'
 import { Loader2 } from 'lucide-react'
+import { formatPrice, formatRp } from '@/lib/format'
+import { buttonClass } from '@/components/ui/Button'
 
 interface Props {
   sessionId: string
   companies: Company[]
   prices: Record<string, number>
   portfolio: Portfolio
+  selectedId: string
+  onSelectStock: (id: string) => void
   onTradeSuccess: (result: unknown) => void
   disabled?: boolean
 }
 
-export default function TradePanel({ sessionId, companies, prices, portfolio, onTradeSuccess, disabled }: Props) {
-  const [selectedStock, setSelectedStock] = useState(companies[0]?.id ?? '')
-  const [action, setAction] = useState<'BUY' | 'SELL'>('BUY')
+type Action = 'BUY' | 'SELL'
+
+export default function TradePanel({
+  sessionId,
+  companies,
+  prices,
+  portfolio,
+  selectedId,
+  onSelectStock,
+  onTradeSuccess,
+  disabled,
+}: Props) {
+  const [action, setAction] = useState<Action>('BUY')
   const [quantity, setQuantity] = useState(100)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [lastTrade, setLastTrade] = useState('')
 
+  const selectedStock = selectedId || companies[0]?.id || ''
+  const company = companies.find((c) => c.id === selectedStock)
   const currentPrice = prices[selectedStock] ?? 0
   const totalCost = currentPrice * quantity
   const maxBuy = Math.floor(portfolio.cash / (currentPrice || 1))
   const maxSell = portfolio.holdings[selectedStock] ?? 0
+  const max = action === 'BUY' ? maxBuy : maxSell
+  const isBuy = action === 'BUY'
+  const verb = isBuy ? 'Beli' : 'Jual'
+
+  const blockedReason =
+    isBuy && totalCost > portfolio.cash
+      ? 'Kas tidak cukup untuk jumlah ini.'
+      : !isBuy && maxSell === 0
+        ? `Kamu belum memegang ${company?.ticker ?? 'saham ini'}.`
+        : !isBuy && quantity > maxSell
+          ? `Kamu hanya memegang ${maxSell.toLocaleString('id-ID')} lembar.`
+          : ''
 
   async function handleTrade() {
     setLoading(true)
     setError('')
+    setLastTrade('')
     try {
       const result = await executeTrade({ session_id: sessionId, action, stock_id: selectedStock, quantity })
       onTradeSuccess(result)
+      setLastTrade(`${quantity.toLocaleString('id-ID')} lembar ${company?.ticker ?? ''} ${isBuy ? 'dibeli' : 'dijual'}.`)
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Trade failed')
+      setError(e instanceof Error ? e.message : 'Order gagal dikirim. Coba lagi.')
     } finally {
       setLoading(false)
     }
   }
 
-  const company = companies.find(c => c.id === selectedStock)
+  const inputClass =
+    'h-10 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink focus:border-brand focus:outline-none'
 
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
-      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">Eksekusi Order</h3>
+    <section className="rounded-[var(--radius-panel)] border border-line bg-surface">
+      <header className="border-b border-line px-4 py-3">
+        <h2 className="text-sm font-semibold">Order</h2>
+      </header>
 
-      {/* Stock Select */}
-      <select
-        value={selectedStock}
-        onChange={(e) => setSelectedStock(e.target.value)}
-        className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm mb-3 focus:outline-none focus:border-emerald-500"
-      >
-        {companies.map(c => (
-          <option key={c.id} value={c.id}>{c.ticker} — {c.name}</option>
-        ))}
-      </select>
+      <div className="space-y-4 p-4">
+        <div>
+          <label htmlFor="trade-stock" className="mb-1.5 block text-sm text-muted">
+            Saham
+          </label>
+          <select id="trade-stock" value={selectedStock} onChange={(e) => onSelectStock(e.target.value)} className={inputClass}>
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.ticker}, {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      {/* Buy/Sell Toggle */}
-      <div className="flex rounded-lg overflow-hidden border border-gray-700 mb-3">
-        {(['BUY', 'SELL'] as const).map((a) => (
-          <button
-            key={a}
-            onClick={() => setAction(a)}
-            className={`flex-1 py-2 text-sm font-semibold transition-colors ${
-              action === a
-                ? a === 'BUY' ? 'bg-emerald-500 text-black' : 'bg-red-500 text-white'
-                : 'bg-transparent text-gray-400 hover:text-gray-200'
-            }`}
-          >
-            {a === 'BUY' ? 'Beli' : 'Jual'}
-          </button>
-        ))}
+        <div role="radiogroup" aria-label="Jenis order" className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-sunken p-1">
+          {(['BUY', 'SELL'] as const).map((a) => {
+            const active = action === a
+            return (
+              <button
+                key={a}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setAction(a)}
+                className={`h-9 rounded-md text-sm font-semibold transition-colors ${
+                  active
+                    ? a === 'BUY'
+                      ? 'bg-surface text-up shadow-[0_1px_2px_rgba(22,24,29,0.08)]'
+                      : 'bg-surface text-down shadow-[0_1px_2px_rgba(22,24,29,0.08)]'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                {a === 'BUY' ? 'Beli' : 'Jual'}
+              </button>
+            )
+          })}
+        </div>
+
+        <div>
+          <div className="mb-1.5 flex items-baseline justify-between">
+            <label htmlFor="trade-qty" className="text-sm text-muted">
+              Jumlah lembar
+            </label>
+            <span className="num text-xs text-subtle">Maks. {max.toLocaleString('id-ID')}</span>
+          </div>
+          <input
+            id="trade-qty"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            value={quantity}
+            onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+            className={`${inputClass} num`}
+          />
+          <div className="mt-2 grid grid-cols-4 gap-1">
+            {[25, 50, 75, 100].map((pct) => (
+              <button
+                key={pct}
+                type="button"
+                onClick={() => setQuantity(Math.max(1, Math.floor((max * pct) / 100)))}
+                className="num h-8 rounded-md border border-line text-xs font-medium text-muted transition-colors hover:border-line-strong hover:text-ink"
+              >
+                {pct === 100 ? 'Maks' : `${pct}%`}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <dl className="num space-y-2 rounded-[var(--radius-control)] bg-paper p-3 text-sm">
+          <div className="flex justify-between">
+            <dt className="text-muted">Harga per lembar</dt>
+            <dd>{formatPrice(currentPrice)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-muted">{isBuy ? 'Total bayar' : 'Total diterima'}</dt>
+            <dd className="font-semibold">{formatRp(totalCost)}</dd>
+          </div>
+          <div className="flex justify-between border-t border-line pt-2">
+            <dt className="text-muted">Kas setelah order</dt>
+            <dd>{formatRp(portfolio.cash + (isBuy ? -totalCost : totalCost))}</dd>
+          </div>
+        </dl>
+
+        <button
+          type="button"
+          onClick={handleTrade}
+          disabled={loading || disabled || Boolean(blockedReason)}
+          className={buttonClass(isBuy ? 'buy' : 'sell', 'md', 'w-full')}
+        >
+          {loading ? <Loader2 size={16} className="animate-spin" aria-label="Mengirim order" /> : `${verb} ${company?.ticker ?? ''}`}
+        </button>
+
+        <div aria-live="polite" className="min-h-[1.25rem] text-sm">
+          {error ? (
+            <p className="text-down">{error}</p>
+          ) : blockedReason ? (
+            <p className="text-muted">{blockedReason}</p>
+          ) : lastTrade ? (
+            <p className="text-up">{lastTrade}</p>
+          ) : null}
+        </div>
       </div>
-
-      {/* Quantity */}
-      <div className="mb-3">
-        <div className="flex items-center justify-between mb-1.5">
-          <label className="text-xs text-gray-400">Jumlah Lembar</label>
-          <span className="text-xs text-gray-500">
-            Maks: {action === 'BUY' ? maxBuy.toLocaleString() : maxSell.toLocaleString()}
-          </span>
-        </div>
-        <input
-          type="number"
-          value={quantity}
-          onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-          className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"
-          min={1}
-        />
-        <div className="flex gap-1 mt-1.5">
-          {[25, 50, 75, 100].map((pct) => (
-            <button
-              key={pct}
-              onClick={() => {
-                const max = action === 'BUY' ? maxBuy : maxSell
-                setQuantity(Math.max(1, Math.floor(max * pct / 100)))
-              }}
-              className="flex-1 text-xs py-1 bg-gray-800 hover:bg-gray-700 text-gray-400 rounded"
-            >
-              {pct}%
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Summary */}
-      <div className="bg-gray-800 rounded-lg p-3 mb-3 space-y-1.5 text-sm">
-        <div className="flex justify-between">
-          <span className="text-gray-400">Harga/lembar</span>
-          <span className="text-white font-mono">{currentPrice.toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-gray-400">Total</span>
-          <span className={`font-mono font-semibold ${action === 'BUY' ? 'text-red-400' : 'text-emerald-400'}`}>
-            {action === 'BUY' ? '-' : '+'}Rp {totalCost.toLocaleString('id-ID', { maximumFractionDigits: 0 })}
-          </span>
-        </div>
-        <div className="flex justify-between border-t border-gray-700 pt-1.5">
-          <span className="text-gray-400">Kas tersisa</span>
-          <span className="text-white font-mono">
-            Rp {(portfolio.cash - (action === 'BUY' ? totalCost : 0)).toLocaleString('id-ID', { maximumFractionDigits: 0 })}
-          </span>
-        </div>
-      </div>
-
-      {error && <p className="text-red-400 text-xs mb-3">{error}</p>}
-
-      <button
-        onClick={handleTrade}
-        disabled={loading || disabled || (action === 'BUY' && totalCost > portfolio.cash) || (action === 'SELL' && quantity > maxSell)}
-        className={`w-full py-3 rounded-xl font-bold text-sm transition-colors disabled:opacity-50 ${
-          action === 'BUY'
-            ? 'bg-emerald-500 hover:bg-emerald-400 text-black'
-            : 'bg-red-500 hover:bg-red-400 text-white'
-        }`}
-      >
-        {loading
-          ? <Loader2 size={16} className="animate-spin mx-auto" />
-          : `${action === 'BUY' ? 'Beli' : 'Jual'} ${company?.ticker}`
-        }
-      </button>
-    </div>
+    </section>
   )
 }

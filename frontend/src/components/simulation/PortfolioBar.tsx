@@ -1,5 +1,6 @@
 'use client'
 import { Portfolio, Company } from '@/types/simulation'
+import { formatPct, formatRp } from '@/lib/format'
 
 interface Props {
   portfolio: Portfolio
@@ -9,44 +10,64 @@ interface Props {
 }
 
 export default function PortfolioBar({ portfolio, companies, prices, initialCapital }: Props) {
-  const totalHoldingValue = Object.entries(portfolio.holdings).reduce((sum, [id, shares]) => {
-    return sum + (prices[id] ?? 0) * shares
-  }, 0)
+  const holdings = companies
+    .map((c) => {
+      const shares = portfolio.holdings[c.id] ?? 0
+      return { company: c, shares, value: shares * (prices[c.id] ?? 0) }
+    })
+    .filter((h) => h.shares > 0)
 
-  const totalValue = portfolio.cash + totalHoldingValue
+  const holdingValue = holdings.reduce((sum, h) => sum + h.value, 0)
+  const totalValue = portfolio.cash + holdingValue
   const returnPct = ((totalValue - initialCapital) / initialCapital) * 100
-  const isPositive = returnPct >= 0
 
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Portfolio</span>
-        <span className={`text-sm font-bold ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
-          {isPositive ? '+' : ''}{returnPct.toFixed(2)}%
-        </span>
-      </div>
-
-      <div className="text-2xl font-bold font-mono text-white mb-3">
-        Rp {totalValue.toLocaleString('id-ID', { maximumFractionDigits: 0 })}
-      </div>
-
-      <div className="space-y-2 text-sm">
-        <div className="flex justify-between">
-          <span className="text-gray-500">Kas</span>
-          <span className="text-gray-300 font-mono">Rp {portfolio.cash.toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
+    <section className="rounded-[var(--radius-panel)] border border-line bg-surface">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line px-5 py-4">
+        <div>
+          <h2 className="text-sm text-muted">Nilai portofolio</h2>
+          <p className="num mt-1 text-2xl font-bold tracking-[-0.02em]">{formatRp(totalValue)}</p>
         </div>
-        {companies.map((c) => {
-          const shares = portfolio.holdings[c.id] ?? 0
-          if (shares === 0) return null
-          const val = shares * (prices[c.id] ?? 0)
-          return (
-            <div key={c.id} className="flex justify-between">
-              <span className="text-gray-500">{c.ticker} &times; {shares.toLocaleString()}</span>
-              <span className="text-gray-300 font-mono">Rp {val.toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
-            </div>
-          )
-        })}
-      </div>
-    </div>
+        <dl className="flex gap-8 sm:text-right">
+          <div>
+            <dt className="text-sm text-muted">Imbal hasil</dt>
+            <dd className={`num mt-1 font-semibold ${returnPct >= 0 ? 'text-up' : 'text-down'}`}>{formatPct(returnPct)}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted">Kas</dt>
+            <dd className="num mt-1 font-semibold">{formatRp(portfolio.cash)}</dd>
+          </div>
+        </dl>
+      </header>
+
+      {holdings.length === 0 ? (
+        <p className="px-5 py-4 text-sm text-muted">Kamu belum memegang saham. Pilih saham, lalu beli dari panel order.</p>
+      ) : (
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[340px] text-sm">
+          <thead>
+            <tr className="text-left text-muted">
+              <th className="px-3 pb-1 pt-3 first:pl-5 last:pr-5 sm:px-5 font-medium">Saham</th>
+              <th className="px-3 pb-1 pt-3 first:pl-5 last:pr-5 sm:px-5 text-right font-medium">Lembar</th>
+              <th className="px-3 pb-1 pt-3 first:pl-5 last:pr-5 sm:px-5 text-right font-medium">Nilai</th>
+              <th className="px-3 pb-1 pt-3 first:pl-5 last:pr-5 sm:px-5 text-right font-medium">Porsi</th>
+            </tr>
+          </thead>
+          <tbody className="num">
+            {holdings.map((h) => (
+              <tr key={h.company.id} className="border-t border-line first:border-t-0">
+                <td className="px-3 py-2.5 first:pl-5 last:pr-5 sm:px-5 font-semibold">{h.company.ticker}</td>
+                <td className="px-3 py-2.5 first:pl-5 last:pr-5 sm:px-5 text-right">{h.shares.toLocaleString('id-ID')}</td>
+                <td className="px-3 py-2.5 first:pl-5 last:pr-5 sm:px-5 text-right">{formatRp(h.value)}</td>
+                <td className="px-3 py-2.5 first:pl-5 last:pr-5 sm:px-5 text-right text-muted">
+                  {totalValue > 0 ? Math.round((h.value / totalValue) * 100) : 0}%
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        </div>
+      )}
+    </section>
   )
 }

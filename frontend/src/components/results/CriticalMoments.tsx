@@ -1,45 +1,49 @@
 import { CriticalMoment } from '@/types/simulation'
-import { AlertTriangle } from 'lucide-react'
+import { formatClock, humanize } from '@/lib/format'
 
 interface Props {
   moments: CriticalMoment[]
 }
 
 export default function CriticalMoments({ moments }: Props) {
-  if (moments.length === 0) {
-    return (
-      <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
-        <h3 className="text-white font-bold text-lg mb-4">Momen Kritis</h3>
-        <p className="text-gray-400 text-sm text-center py-8">Tidak ada momen kritis terdeteksi. Bagus!</p>
-      </div>
-    )
-  }
-
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
-      <h3 className="text-white font-bold text-lg mb-4">Momen Kritis</h3>
-      <div className="space-y-4">
-        {moments.map((m, i) => {
-          const mins = Math.floor(m.timestamp_sec / 60)
-          const secs = m.timestamp_sec % 60
-          return (
-            <div key={i} className="bg-gray-800 rounded-xl p-4 border-l-2 border-red-500">
-              <div className="flex items-center gap-2 mb-2">
-                <AlertTriangle size={14} className="text-red-400" />
-                <span className="text-red-400 text-xs font-semibold uppercase">{m.bias_type}</span>
-                <span className="text-gray-500 text-xs ml-auto">
-                  {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
-                </span>
-              </div>
-              <p className="text-gray-200 text-sm mb-2">{m.description}</p>
-              <div className="space-y-1.5">
-                <div className="text-xs text-red-400">❌ {m.impact}</div>
-                <div className="text-xs text-emerald-400">✅ {m.better_approach}</div>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
+    <section>
+      <h2 className="text-xl font-bold tracking-[-0.015em]">Momen kritis</h2>
+      <p className="mt-1 text-muted">Keputusan yang paling memengaruhi skormu, diurutkan menurut waktu sesi.</p>
+
+      {moments.length === 0 ? (
+        <p className="mt-6 border-t border-line pt-6 text-muted">
+          AI tidak menemukan keputusan yang dipicu bias selama sesi ini.
+        </p>
+      ) : (
+        <ol className="mt-6">
+          {[...moments]
+            .sort((a, b) => a.timestamp_sec - b.timestamp_sec)
+            .map((m, i) => (
+              <li key={i} className="grid gap-x-8 gap-y-2 border-t border-line py-6 sm:grid-cols-[120px_1fr]">
+                <div>
+                  <p className="num text-sm font-semibold">Menit {formatClock(m.timestamp_sec)}</p>
+                  <p className="mt-1 inline-flex rounded-full bg-down-soft px-2.5 py-0.5 text-xs font-semibold text-down">
+                    {humanize(m.bias_type)}
+                  </p>
+                </div>
+                <div className="max-w-[65ch]">
+                  <p className="leading-relaxed">{m.description}</p>
+                  <dl className="mt-4 grid gap-4 text-[15px] leading-relaxed md:grid-cols-2">
+                    <div className="border-l-2 border-down pl-3">
+                      <dt className="font-semibold text-down">Dampaknya</dt>
+                      <dd className="mt-1 text-muted">{m.impact}</dd>
+                    </div>
+                    <div className="border-l-2 border-up pl-3">
+                      <dt className="font-semibold text-up">Yang lebih baik</dt>
+                      <dd className="mt-1 text-muted">{m.better_approach}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </li>
+            ))}
+        </ol>
+      )}
+    </section>
   )
 }

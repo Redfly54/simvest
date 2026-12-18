@@ -1,1 +1,116 @@
 @import "tailwindcss";
+
+/*
+  SimVest design tokens.
+  Green and red only describe price direction. Brand blue only marks the primary action.
+*/
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-sunken: #eef0f3;
+  --color-ink: #16181d;
+  --color-muted: #5b616e;
+  --color-subtle: #6e7480;
+  --color-line: #dce0e6;
+  --color-line-strong: #c4cad3;
+
+  --color-brand: #2e44e0;
+  --color-brand-hover: #2235c2;
+  --color-brand-soft: #e8ebfd;
+
+  --color-up: #0f8a5c;
+  --color-up-hover: #0c7550;
+  --color-up-soft: #e3f3ec;
+  --color-down: #d0393b;
+  --color-down-hover: #b32f31;
+  --color-down-soft: #fbe9e9;
+  --color-warn: #a86a12;
+  --color-warn-soft: #fbf1df;
+
+  --radius-panel: 10px;
+  --radius-control: 8px;
+
+  --animate-news-in: news-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes news-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-feature-settings: "ss01";
+  }
+
+  ::selection {
+    background: var(--color-brand-soft);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

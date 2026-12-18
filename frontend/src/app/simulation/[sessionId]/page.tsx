@@ -1,14 +1,25 @@
 'use client'
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { Session, Portfolio, PriceUpdate, NewsEvent } from '@/types/simulation'
+import { Session, Portfolio, PriceUpdate, NewsEvent, MarketScenario } from '@/types/simulation'
 import StockChart from '@/components/simulation/StockChart'
 import Watchlist from '@/components/simulation/Watchlist'
 import TradePanel from '@/components/simulation/TradePanel'
 import PortfolioBar from '@/components/simulation/PortfolioBar'
 import NewsAlert from '@/components/simulation/NewsAlert'
 import SimTimer from '@/components/simulation/SimTimer'
-import { TrendingUp, Loader2 } from 'lucide-react'
+import AppHeader from '@/components/ui/AppHeader'
+import StatusScreen from '@/components/ui/StatusScreen'
+
+const scenarioLabel: Record<MarketScenario, string> = {
+  BULL_STABLE: 'Naik stabil',
+  BULL_VOLATILE: 'Naik bergejolak',
+  BEAR_GRADUAL: 'Turun perlahan',
+  BEAR_CRASH: 'Jatuh tajam',
+  SIDEWAYS_SWING: 'Bergerak menyamping',
+  BUBBLE_BURST: 'Gelembung pecah',
+  RECOVERY: 'Pemulihan',
+}
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080'
 const SIM_API = process.env.NEXT_PUBLIC_SIMULATION_API || 'http://localhost:8080'
@@ -102,51 +113,38 @@ export default function SimulationPage() {
   }, [])
 
   if (loading || !session) {
-    return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="animate-spin text-emerald-400 mx-auto mb-4" size={40} />
-          <p className="text-gray-400">Menyiapkan simulasi...</p>
-        </div>
-      </div>
-    )
+    return <StatusScreen title="Menyiapkan simulasi" description="Memuat saham dan menghubungkan ke pasar simulasi." />
   }
 
   if (sessionEnded) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="animate-spin text-violet-400 mx-auto mb-4" size={40} />
-          <p className="text-white font-semibold mb-2">Sesi Selesai!</p>
-          <p className="text-gray-400 text-sm">AI sedang menganalisis perilaku investasimu...</p>
-        </div>
-      </div>
+      <StatusScreen
+        title="Waktu habis"
+        description="AI sedang membaca setiap keputusanmu. Laporan akan terbuka otomatis setelah siap."
+      />
     )
   }
 
   const selectedCompany = session.companies.find(c => c.id === selectedStockId) ?? session.companies[0]
 
   return (
-    <div className="min-h-screen bg-gray-950 flex flex-col">
-      {/* Header */}
-      <header className="border-b border-gray-800 px-4 py-3 flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="text-emerald-400" size={20} />
-          <span className="text-white font-bold">SimVest</span>
-          <span className="text-gray-600 text-sm ml-2 hidden sm:inline">
-            {session.market_scenario.replace(/_/g, ' ')}
-          </span>
-        </div>
-        <SimTimer remainingSec={remaining} />
-      </header>
+    <div className="flex min-h-screen flex-col">
+      <AppHeader
+        wide
+        logoHref="/dashboard"
+        middle={
+          <p className="hidden truncate border-l border-line pl-4 text-sm text-muted sm:block">
+            Skenario: <span className="font-medium text-ink">{scenarioLabel[session.market_scenario] ?? session.market_scenario}</span>
+          </p>
+        }
+      >
+        <SimTimer remainingSec={remaining} totalSec={session.duration_sec || 900} />
+      </AppHeader>
 
-      {/* News Alert Overlay */}
-      <NewsAlert news={activeNews} />
+      <NewsAlert news={activeNews} companies={session.companies} />
 
-      {/* Main Layout */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[220px_1fr_280px] gap-3 p-3 overflow-auto">
-        {/* Left: Watchlist + Portfolio */}
-        <div className="space-y-3">
+      <main className="grid flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-[240px_minmax(0,1fr)_300px] lg:items-start">
+        <div className="lg:sticky lg:top-4">
           <Watchlist
             companies={session.companies}
             prices={prices}
@@ -154,6 +152,12 @@ export default function SimulationPage() {
             selectedId={selectedStockId}
             onSelect={setSelectedStockId}
           />
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          {selectedCompany && (
+            <StockChart company={selectedCompany} priceHistory={priceHistory[selectedCompany.id] ?? []} />
+          )}
           <PortfolioBar
             portfolio={portfolio}
             companies={session.companies}
@@ -162,28 +166,19 @@ export default function SimulationPage() {
           />
         </div>
 
-        {/* Center: Chart */}
-        <div>
-          {selectedCompany && (
-            <StockChart
-              company={selectedCompany}
-              priceHistory={priceHistory[selectedStockId] ?? []}
-            />
-          )}
-        </div>
-
-        {/* Right: Trade Panel */}
-        <div>
+        <div className="lg:sticky lg:top-4">
           <TradePanel
             sessionId={sessionId}
             companies={session.companies}
             prices={prices}
             portfolio={portfolio}
+            selectedId={selectedStockId}
+            onSelectStock={setSelectedStockId}
             onTradeSuccess={handleTradeSuccess}
             disabled={sessionEnded}
           />
         </div>
-      </div>
+      </main>
     </div>
   )
 }

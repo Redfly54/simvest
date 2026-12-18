@@ -1,99 +1,101 @@
-import { auth } from '@/lib/auth'
 import { redirect } from 'next/navigation'
-import { TrendingUp, Clock, Brain, LogOut } from 'lucide-react'
-import { signOut } from '@/lib/auth'
+import { LogOut } from 'lucide-react'
+import { auth, signOut } from '@/lib/auth'
+import AppHeader from '@/components/ui/AppHeader'
 import StartSimulationButton from './StartSimulationButton'
+
+const facts = [
+  { label: 'Modal virtual', value: 'Rp10.000.000' },
+  { label: 'Durasi', value: '15 menit' },
+  { label: 'Saham', value: '4, dipilih acak' },
+]
+
+const assessed = [
+  { label: 'Disiplin emosi', desc: 'Reaksimu saat harga naik atau turun tajam.' },
+  { label: 'FOMO dan ikut-ikutan', desc: 'Keputusanmu sesaat setelah berita besar muncul.' },
+  { label: 'Diversifikasi', desc: 'Cara kamu membagi modal ke beberapa saham.' },
+  { label: 'Kesadaran risiko', desc: 'Seberapa besar porsi modal yang kamu pertaruhkan.' },
+  { label: 'Disiplin keputusan', desc: 'Apakah strategimu konsisten dari awal sampai akhir.' },
+  { label: 'Berpikir analitis', desc: 'Apakah keputusanmu mengikuti data atau perasaan.' },
+]
 
 export default async function DashboardPage() {
   const session = await auth()
   if (!session) redirect('/login')
 
   const user = session.user
+  const firstName = user?.name?.split(' ')[0]
 
   return (
-    <main className="min-h-screen bg-gray-950">
-      <nav className="border-b border-gray-800 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="text-emerald-400" size={22} />
-          <span className="text-lg font-bold text-white">SimVest</span>
+    <div className="min-h-screen">
+      <AppHeader logoHref="/dashboard">
+        <div className="flex items-center gap-2.5">
+          {user?.image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={user.image} alt="" className="h-7 w-7 rounded-full" />
+          )}
+          <span className="hidden text-sm font-medium sm:inline">{user?.name}</span>
         </div>
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            {user?.image && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={user.image} alt="" className="w-8 h-8 rounded-full" />
-            )}
-            <span className="text-sm text-gray-300">{user?.name}</span>
-          </div>
-          <form action={async () => { 'use server'; await signOut({ redirectTo: '/' }) }}>
-            <button className="text-gray-500 hover:text-gray-300 transition-colors">
-              <LogOut size={18} />
-            </button>
-          </form>
-        </div>
-      </nav>
+        <form
+          action={async () => {
+            'use server'
+            await signOut({ redirectTo: '/' })
+          }}
+        >
+          <button
+            type="submit"
+            aria-label="Keluar"
+            title="Keluar"
+            className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-sunken hover:text-ink"
+          >
+            <LogOut size={17} aria-hidden="true" />
+          </button>
+        </form>
+      </AppHeader>
 
-      <div className="max-w-3xl mx-auto px-6 py-16">
-        <div className="text-center mb-12">
-          <h1 className="text-3xl font-bold text-white mb-3">
-            Halo, {user?.name?.split(' ')[0]}
-          </h1>
-          <p className="text-gray-400">
-            Siap menguji kesiapan investasimu? Simulasi berlangsung 15 menit.
-          </p>
-        </div>
+      <main className="mx-auto max-w-3xl px-6 py-14">
+        <h1 className="text-[2rem] font-bold tracking-[-0.025em]">
+          {firstName ? `Halo, ${firstName}.` : 'Halo.'}
+        </h1>
+        <p className="mt-2 text-lg text-muted">Siap menguji caramu mengambil keputusan investasi?</p>
 
-        {/* Start Card */}
-        <div className="bg-gray-900 border border-emerald-500/30 rounded-2xl p-8 mb-8 text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-500/10 rounded-2xl mb-6">
-            <TrendingUp className="text-emerald-400" size={32} />
-          </div>
-          <h2 className="text-2xl font-bold text-white mb-3">Mulai Simulasi Baru</h2>
-          <p className="text-gray-400 mb-8 max-w-md mx-auto">
-            Kamu akan mendapat modal Rp 10.000.000 dan 4 saham acak untuk diperdagangkan selama 15 menit.
-            AI akan menganalisis setiap keputusanmu.
-          </p>
+        <section className="mt-10 rounded-[var(--radius-panel)] border border-line bg-surface">
+          <div className="p-6 sm:p-8">
+            <h2 className="text-xl font-bold tracking-[-0.015em]">Sesi baru</h2>
+            <p className="mt-2 max-w-[56ch] leading-relaxed text-muted">
+              Beli dan jual saham sesukamu selama sesi berjalan. AI membaca setiap keputusan setelah waktu habis.
+            </p>
 
-          <div className="grid grid-cols-3 gap-4 mb-8 text-center">
-            {[
-              { icon: <Clock size={18} className="text-emerald-400" />, label: '15 Menit', sub: 'Durasi sesi' },
-              { icon: <TrendingUp size={18} className="text-blue-400" />, label: '4 Saham', sub: 'Acak tiap sesi' },
-              { icon: <Brain size={18} className="text-violet-400" />, label: 'AI Analysis', sub: 'Laporan personal' },
-            ].map((item) => (
-              <div key={item.label} className="bg-gray-800 rounded-xl p-4">
-                <div className="flex justify-center mb-2">{item.icon}</div>
-                <div className="text-white font-semibold">{item.label}</div>
-                <div className="text-gray-500 text-xs">{item.sub}</div>
-              </div>
-            ))}
-          </div>
-
-          <StartSimulationButton />
-        </div>
-
-        {/* Info */}
-        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
-          <h3 className="text-white font-semibold mb-4">Yang Akan Dinilai</h3>
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              { label: 'Emotional Discipline', desc: 'Reaksi saat harga naik/turun' },
-              { label: 'FOMO & Herd Mentality', desc: 'Keputusan saat ada berita besar' },
-              { label: 'Diversifikasi', desc: 'Cara alokasi modal' },
-              { label: 'Risk Awareness', desc: 'Pemahaman risiko investasi' },
-              { label: 'Decision Discipline', desc: 'Konsistensi strategi' },
-              { label: 'Analytical Thinking', desc: 'Keputusan berbasis data vs emosi' },
-            ].map((item) => (
-              <div key={item.label} className="flex items-start gap-3 p-3 bg-gray-800 rounded-xl">
-                <div className="w-2 h-2 bg-emerald-400 rounded-full mt-1.5 flex-shrink-0" />
-                <div>
-                  <div className="text-white text-sm font-medium">{item.label}</div>
-                  <div className="text-gray-500 text-xs">{item.desc}</div>
+            <dl className="mt-6 grid grid-cols-1 border-y border-line sm:grid-cols-3">
+              {facts.map((f, i) => (
+                <div
+                  key={f.label}
+                  className={`py-4 sm:px-5 ${i > 0 ? 'border-t border-line sm:border-l sm:border-t-0' : 'sm:pl-0'}`}
+                >
+                  <dt className="text-sm text-muted">{f.label}</dt>
+                  <dd className="num mt-1 text-lg font-semibold">{f.value}</dd>
                 </div>
-              </div>
-            ))}
+              ))}
+            </dl>
+
+            <div className="mt-6">
+              <StartSimulationButton />
+            </div>
           </div>
-        </div>
-      </div>
-    </main>
+        </section>
+
+        <section className="mt-14">
+          <h2 className="text-xl font-bold tracking-[-0.015em]">Yang dinilai</h2>
+          <ul className="mt-4 grid gap-x-10 sm:grid-cols-2">
+            {assessed.map((item) => (
+              <li key={item.label} className="border-t border-line py-4">
+                <p className="font-semibold">{item.label}</p>
+                <p className="mt-0.5 text-[15px] leading-relaxed text-muted">{item.desc}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+    </div>
   )
 }

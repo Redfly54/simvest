@@ -1,57 +1,53 @@
 import { AnalysisResult } from '@/types/simulation'
-import { Shield, AlertTriangle, CheckCircle } from 'lucide-react'
 
 interface Props {
   result: AnalysisResult
 }
 
-const profileEmoji: Record<string, string> = {
-  'Conservative Planner': '🛡️',
-  'Growth Seeker': '🚀',
-  'Balanced Investor': '⚖️',
-  'FOMO Chaser': '🔥',
-  'Panic Seller': '😱',
+export function scoreTone(score: number, max = 100) {
+  const ratio = score / max
+  if (ratio >= 0.7) return { text: 'text-up', bar: 'bg-up', soft: 'bg-up-soft' }
+  if (ratio >= 0.4) return { text: 'text-warn', bar: 'bg-warn', soft: 'bg-warn-soft' }
+  return { text: 'text-down', bar: 'bg-down', soft: 'bg-down-soft' }
 }
 
 export default function ProfileCard({ result }: Props) {
-  const isReady = result.readiness_status === 'Siap Investasi'
-  const isPartial = result.readiness_status === 'Siap dengan Bimbingan'
+  const status =
+    result.readiness_status === 'Siap Investasi'
+      ? 'bg-up-soft text-up'
+      : result.readiness_status === 'Siap dengan Bimbingan'
+        ? 'bg-warn-soft text-warn'
+        : 'bg-down-soft text-down'
+  const tone = scoreTone(result.readiness_score)
+  const score = Math.max(0, Math.min(100, result.readiness_score))
 
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
-      <div className="text-center mb-6">
-        <div className="text-5xl mb-3">{profileEmoji[result.profile] ?? '📊'}</div>
-        <h2 className="text-2xl font-bold text-white mb-1">{result.profile}</h2>
-        <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${
-          isReady ? 'bg-emerald-500/20 text-emerald-400' :
-          isPartial ? 'bg-yellow-500/20 text-yellow-400' :
-          'bg-red-500/20 text-red-400'
-        }`}>
-          {isReady ? <CheckCircle size={14} /> : isPartial ? <Shield size={14} /> : <AlertTriangle size={14} />}
+    <section className="grid overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface md:grid-cols-[260px_1fr]">
+      <div className="border-b border-line p-6 md:border-b-0 md:border-r sm:p-8">
+        <p className="text-sm text-muted">Skor kesiapan</p>
+        <p className="mt-2 flex items-baseline gap-1">
+          <span className={`num text-[4.5rem] font-bold leading-none tracking-[-0.04em] ${tone.text}`}>{score}</span>
+          <span className="num text-lg font-semibold text-subtle">/100</span>
+        </p>
+        <div
+          className="mt-5 h-2 overflow-hidden rounded-full bg-sunken"
+          role="meter"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={score}
+          aria-label="Skor kesiapan"
+        >
+          <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${score}%` }} />
+        </div>
+        <span className={`mt-5 inline-flex rounded-full px-3 py-1 text-sm font-semibold ${status}`}>
           {result.readiness_status}
-        </div>
+        </span>
       </div>
 
-      {/* Score */}
-      <div className="text-center mb-6">
-        <div className="text-6xl font-bold font-mono text-white">{result.readiness_score}</div>
-        <div className="text-gray-400 text-sm mt-1">Skor Kesiapan / 100</div>
-        <div className="mt-3 h-2 bg-gray-800 rounded-full overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-all duration-1000 ${
-              result.readiness_score >= 70 ? 'bg-emerald-500' :
-              result.readiness_score >= 40 ? 'bg-yellow-500' : 'bg-red-500'
-            }`}
-            style={{ width: `${result.readiness_score}%` }}
-          />
-        </div>
+      <div className="p-6 sm:p-8">
+        <h1 className="text-[2rem] font-bold leading-tight tracking-[-0.025em]">{result.profile}</h1>
+        <p className="mt-4 max-w-[65ch] text-[17px] leading-[1.7] text-ink/85">{result.narrative}</p>
       </div>
-
-      {/* Narrative */}
-      <div className="bg-gray-800 rounded-xl p-4">
-        <h3 className="text-white font-semibold text-sm mb-2">Analisis AI</h3>
-        <p className="text-gray-300 text-sm leading-relaxed">{result.narrative}</p>
-      </div>
-    </div>
+    </section>
   )
 }

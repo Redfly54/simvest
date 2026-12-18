@@ -1,59 +1,58 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { NewsEvent } from '@/types/simulation'
-import { AlertTriangle, TrendingUp, X } from 'lucide-react'
+import { Company, NewsEvent } from '@/types/simulation'
+import { X } from 'lucide-react'
+import { formatPct } from '@/lib/format'
 
 interface Props {
   news: NewsEvent | null
+  companies: Company[]
 }
 
-export default function NewsAlert({ news }: Props) {
-  const [visible, setVisible] = useState(false)
-  const [current, setCurrent] = useState<NewsEvent | null>(null)
+export default function NewsAlert({ news, companies }: Props) {
+  // Hides a news item after 8 seconds or when the user closes it.
+  const [dismissed, setDismissed] = useState<NewsEvent | null>(null)
 
   useEffect(() => {
-    if (news) {
-      setCurrent(news)
-      setVisible(true)
-      const t = setTimeout(() => setVisible(false), 8000)
-      return () => clearTimeout(t)
-    }
+    if (!news) return
+    const t = setTimeout(() => setDismissed(news), 8000)
+    return () => clearTimeout(t)
   }, [news])
 
-  if (!visible || !current) return null
+  const current = news
+  if (!current || dismissed === current) return null
 
   const isPositive = current.impact_pct > 0
+  const ticker = companies.find((c) => c.id === current.affected_stock_id)?.ticker
 
   return (
-    <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-full max-w-xl px-4">
-      <div className={`rounded-xl border p-4 shadow-2xl ${
-        isPositive
-          ? 'bg-emerald-950 border-emerald-500/50'
-          : 'bg-red-950 border-red-500/50'
-      }`}>
-        <div className="flex items-start gap-3">
-          <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${
-            isPositive ? 'bg-emerald-500/20' : 'bg-red-500/20'
-          }`}>
-            {isPositive
-              ? <TrendingUp size={16} className="text-emerald-400" />
-              : <AlertTriangle size={16} className="text-red-400" />
-            }
+    <div className="pointer-events-none fixed inset-x-0 top-[68px] z-50 flex justify-center px-4" role="status" aria-live="assertive">
+      <article
+        key={current.id}
+        className="pointer-events-auto relative w-full max-w-lg animate-news-in overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface shadow-[0_12px_32px_rgba(22,24,29,0.14)]"
+      >
+        <span className={`absolute inset-y-0 left-0 w-1 ${isPositive ? 'bg-up' : 'bg-down'}`} aria-hidden="true" />
+        <div className="flex items-start gap-3 py-4 pl-5 pr-3">
+          <div className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-center gap-x-2 text-xs">
+              <span className="font-semibold text-ink">Berita{ticker ? ` ${ticker}` : ''}</span>
+              <span className={`num rounded-full px-2 py-0.5 font-semibold ${isPositive ? 'bg-up-soft text-up' : 'bg-down-soft text-down'}`}>
+                Dampak {formatPct(current.impact_pct)}
+              </span>
+            </p>
+            <h2 className="mt-2 font-semibold leading-snug">{current.title}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted">{current.content}</p>
           </div>
-          <div className="flex-1">
-            <div className={`text-xs font-semibold uppercase tracking-wider mb-1 ${
-              isPositive ? 'text-emerald-400' : 'text-red-400'
-            }`}>
-              {isPositive ? 'Berita Positif' : 'Berita Negatif'} — {isPositive ? '+' : ''}{current.impact_pct.toFixed(1)}%
-            </div>
-            <div className="text-white font-semibold text-sm mb-1">{current.title}</div>
-            <div className="text-gray-400 text-xs">{current.content}</div>
-          </div>
-          <button onClick={() => setVisible(false)} className="text-gray-500 hover:text-gray-300">
-            <X size={16} />
+          <button
+            type="button"
+            onClick={() => setDismissed(current)}
+            aria-label="Tutup berita"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-sunken hover:text-ink"
+          >
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
-      </div>
+      </article>
     </div>
   )
 }

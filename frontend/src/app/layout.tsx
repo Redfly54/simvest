@@ -1,22 +1,25 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import { Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
 import { SessionProvider } from 'next-auth/react'
 
-const inter = Inter({ subsets: ['latin'] })
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  variable: '--font-jakarta',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
-  title: 'SimVest — Investment Readiness Simulator',
-  description: 'Uji kesiapan investasimu dengan simulasi pasar saham berbasis AI',
+  title: 'SimVest: simulator kesiapan investasi',
+  description:
+    'Simulasi pasar saham 15 menit dengan modal virtual. AI membaca setiap keputusanmu dan menyusun laporan bias investasi.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className="dark">
-      <body className={`${inter.className} bg-gray-950 text-gray-100 min-h-screen`}>
-        <SessionProvider>
-          {children}
-        </SessionProvider>
+    <html lang="id" className={jakarta.variable}>
+      <body className="min-h-screen bg-paper font-sans text-ink antialiased">
+        <SessionProvider>{children}</SessionProvider>
       </body>
     </html>
   )

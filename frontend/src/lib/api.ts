@@ -20,7 +20,7 @@ export async function executeTrade(payload: {
   })
   if (!res.ok) {
     const err = await res.json()
-    throw new Error(err.error || 'Trade failed')
+    throw new Error(err.error || 'Order gagal diproses. Coba lagi.')
   }
   return res.json()
 }

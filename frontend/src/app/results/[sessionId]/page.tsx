@@ -7,8 +7,11 @@ import ProfileCard from '@/components/results/ProfileCard'
 import DimensionScores from '@/components/results/DimensionScores'
 import CriticalMoments from '@/components/results/CriticalMoments'
 import Improvements from '@/components/results/Improvements'
-import { TrendingUp, Loader2, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import Link from 'next/link'
+import AppHeader from '@/components/ui/AppHeader'
+import StatusScreen from '@/components/ui/StatusScreen'
+import { buttonClass } from '@/components/ui/Button'
 
 export default function ResultsPage() {
   const params = useParams()
@@ -45,77 +48,65 @@ export default function ResultsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="animate-spin text-violet-400 mx-auto mb-4" size={48} />
-          <p className="text-white font-semibold text-lg mb-2">AI sedang menganalisis...</p>
-          <p className="text-gray-400 text-sm">Membaca setiap keputusan yang kamu buat</p>
-        </div>
-      </div>
+      <StatusScreen
+        title="Menyusun laporanmu"
+        description="AI sedang membaca setiap keputusan dari sesi tadi. Biasanya selesai dalam satu menit."
+      />
     )
   }
 
   if (error || !result) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-gray-400 mb-4">Hasil belum tersedia. Coba lagi.</p>
-          <Link href="/dashboard" className="text-emerald-400 hover:text-emerald-300">
-            Kembali ke Dashboard
+      <StatusScreen
+        loading={false}
+        title="Laporan belum tersedia"
+        description="Analisis belum selesai setelah satu menit menunggu. Muat ulang halaman ini untuk memeriksa lagi."
+      >
+        <div className="flex justify-center gap-3">
+          <button type="button" onClick={() => window.location.reload()} className={buttonClass('primary', 'md')}>
+            Muat ulang
+          </button>
+          <Link href="/dashboard" className={buttonClass('secondary', 'md')}>
+            Ke dashboard
           </Link>
         </div>
-      </div>
+      </StatusScreen>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-950">
-      {/* Header */}
-      <header className="border-b border-gray-800 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="text-emerald-400" size={22} />
-          <span className="text-white font-bold">SimVest</span>
-        </div>
-        <Link
-          href="/dashboard"
-          className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors"
-        >
-          <RotateCcw size={16} />
-          Coba Lagi
+    <div className="min-h-screen">
+      <AppHeader logoHref="/dashboard">
+        <Link href="/dashboard" className={buttonClass('secondary', 'sm')}>
+          <RotateCcw size={15} aria-hidden="true" />
+          Simulasi lagi
         </Link>
-      </header>
+      </AppHeader>
 
-      <div className="max-w-5xl mx-auto px-4 py-8">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">Hasil Analisis Kamu</h1>
-          <p className="text-gray-400">Berikut laporan perilaku investasimu berdasarkan simulasi tadi</p>
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+        <ProfileCard result={result} />
+
+        <div className="mt-16 grid gap-16 lg:grid-cols-2 lg:gap-14">
+          <DimensionScores scores={result.dimension_scores} />
+          <Improvements improvements={result.top_improvements} positives={result.positive_behaviors} />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Left column */}
-          <div className="space-y-6">
-            <ProfileCard result={result} />
-            <CriticalMoments moments={result.critical_moments} />
-          </div>
-
-          {/* Right column */}
-          <div className="space-y-6">
-            <DimensionScores scores={result.dimension_scores} />
-            <Improvements improvements={result.top_improvements} positives={result.positive_behaviors} />
-          </div>
+        <div className="mt-16">
+          <CriticalMoments moments={result.critical_moments} />
         </div>
 
-        {/* CTA */}
-        <div className="mt-8 text-center">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-8 py-4 rounded-xl transition-colors"
-          >
-            <RotateCcw size={18} />
-            Simulasi Lagi dengan Skenario Berbeda
+        <section className="mt-16 flex flex-col items-start justify-between gap-6 rounded-[var(--radius-panel)] bg-ink px-6 py-8 text-white sm:flex-row sm:items-center sm:px-8">
+          <div>
+            <h2 className="text-xl font-bold tracking-[-0.015em]">Coba lagi dengan skenario lain</h2>
+            <p className="mt-1 max-w-[52ch] text-white/70">
+              Sesi berikutnya memakai saham dan kondisi pasar yang berbeda. Bandingkan skornya dengan laporan ini.
+            </p>
+          </div>
+          <Link href="/dashboard" className={buttonClass('primary', 'lg')}>
+            Mulai sesi baru
           </Link>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   )
 }

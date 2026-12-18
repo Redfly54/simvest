@@ -1,23 +1,24 @@
 'use client'
-import { Clock } from 'lucide-react'
+import { formatClock } from '@/lib/format'
 
 interface Props {
   remainingSec: number
+  totalSec?: number
 }
 
-export default function SimTimer({ remainingSec }: Props) {
-  const mins = Math.floor(remainingSec / 60)
-  const secs = remainingSec % 60
+export default function SimTimer({ remainingSec, totalSec = 900 }: Props) {
   const isUrgent = remainingSec < 120
+  const progress = Math.min(100, Math.max(0, (remainingSec / totalSec) * 100))
 
   return (
-    <div className={`flex items-center gap-2 px-4 py-2 rounded-xl border ${
-      isUrgent ? 'border-red-500/50 bg-red-500/10 text-red-400' : 'border-gray-700 bg-gray-800 text-gray-300'
-    }`}>
-      <Clock size={16} />
-      <span className="font-mono font-bold text-lg">
-        {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
-      </span>
+    <div className="flex items-center gap-3" aria-label={`Sisa waktu ${formatClock(remainingSec)}`}>
+      <div className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-sunken sm:block" aria-hidden="true">
+        <div
+          className={`h-full rounded-full transition-[width] duration-1000 ease-linear ${isUrgent ? 'bg-down' : 'bg-ink'}`}
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+      <span className={`num text-lg font-bold ${isUrgent ? 'text-down' : 'text-ink'}`}>{formatClock(remainingSec)}</span>
     </div>
   )
 }

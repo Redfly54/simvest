@@ -1,87 +1,111 @@
 'use client'
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, ReferenceLine } from 'recharts'
-import { Company } from '@/types/simulation'
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, ReferenceLine, CartesianGrid } from 'recharts'
+import { Company, StockArchetype } from '@/types/simulation'
+import { formatClock, formatPct, formatPrice } from '@/lib/format'
 
 interface Props {
   company: Company
   priceHistory: { tick: number; price: number }[]
 }
 
+const archetypeLabel: Record<StockArchetype, string> = {
+  stable: 'Stabil',
+  growth: 'Pertumbuhan',
+  speculative: 'Spekulatif',
+  dividend: 'Dividen',
+}
+
+const UP = '#0f8a5c'
+const DOWN = '#d0393b'
+const AXIS = '#6e7480'
+const GRID = '#eef0f3'
+
 export default function StockChart({ company, priceHistory }: Props) {
   const initialPrice = priceHistory[0]?.price ?? 1000
   const currentPrice = priceHistory[priceHistory.length - 1]?.price ?? 1000
   const change = ((currentPrice - initialPrice) / initialPrice) * 100
   const isPositive = change >= 0
+  const stroke = isPositive ? UP : DOWN
 
   const data = priceHistory.map((p) => ({
     tick: p.tick,
     price: Math.round(p.price),
-    time: `${Math.floor(p.tick / 60)}:${String(p.tick % 60).padStart(2, '0')}`,
+    time: formatClock(p.tick),
   }))
 
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
-      <div className="flex items-start justify-between mb-4">
+    <section className="rounded-[var(--radius-panel)] border border-line bg-surface">
+      <header className="flex flex-wrap items-start justify-between gap-4 px-5 pb-2 pt-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-white font-bold text-lg">{company.ticker}</span>
-            <span className="text-gray-500 text-sm">{company.name}</span>
+          <div className="flex items-baseline gap-2">
+            <h2 className="text-lg font-bold tracking-[-0.01em]">{company.ticker}</h2>
+            <span className="text-sm text-muted">{company.name}</span>
           </div>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold font-mono text-white">
-              {currentPrice.toLocaleString('id-ID', { maximumFractionDigits: 0 })}
-            </span>
-            <span className={`text-sm font-medium ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
-              {isPositive ? '+' : ''}{change.toFixed(2)}%
+          <div className="mt-1 flex items-baseline gap-3">
+            <span className="num text-[1.75rem] font-bold tracking-[-0.02em]">{formatPrice(currentPrice)}</span>
+            <span className={`num text-sm font-semibold ${isPositive ? 'text-up' : 'text-down'}`}>
+              {formatPct(change)}
             </span>
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-xs text-gray-500">{company.sector}</div>
-          <div className={`text-xs px-2 py-0.5 rounded-full mt-1 ${
-            company.archetype === 'speculative' ? 'bg-red-500/20 text-red-400' :
-            company.archetype === 'growth' ? 'bg-blue-500/20 text-blue-400' :
-            company.archetype === 'stable' ? 'bg-emerald-500/20 text-emerald-400' :
-            'bg-yellow-500/20 text-yellow-400'
-          }`}>
-            {company.archetype}
-          </div>
+        <div className="flex items-center gap-2 text-xs">
+          <span className="text-muted">{company.sector}</span>
+          <span className="rounded-full bg-sunken px-2.5 py-1 font-medium text-ink">{archetypeLabel[company.archetype]}</span>
         </div>
-      </div>
+      </header>
 
-      <ResponsiveContainer width="100%" height={200}>
-        <LineChart data={data}>
-          <XAxis
-            dataKey="time"
-            tick={{ fill: '#6b7280', fontSize: 10 }}
-            tickLine={false}
-            axisLine={false}
-            interval={59}
-          />
-          <YAxis
-            domain={['auto', 'auto']}
-            tick={{ fill: '#6b7280', fontSize: 10 }}
-            tickLine={false}
-            axisLine={false}
-            width={60}
-            tickFormatter={(v: number) => v.toLocaleString('id-ID')}
-          />
-          <Tooltip
-            contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '8px' }}
-            labelStyle={{ color: '#9ca3af', fontSize: 11 }}
-            formatter={(v) => [v != null ? Number(v).toLocaleString('id-ID') : '—', 'Harga']}
-          />
-          <ReferenceLine y={initialPrice} stroke="#374151" strokeDasharray="4 4" />
-          <Line
-            type="monotone"
-            dataKey="price"
-            stroke={isPositive ? '#10b981' : '#ef4444'}
-            strokeWidth={2}
-            dot={false}
-            activeDot={{ r: 4, fill: isPositive ? '#10b981' : '#ef4444' }}
-          />
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
+      <div className="h-[260px] px-2 pb-3 sm:h-[300px]">
+        {data.length < 2 ? (
+          <div className="flex h-full items-center justify-center text-sm text-muted">Menunggu data harga pertama…</div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 24 }}>
+              <CartesianGrid stroke={GRID} vertical={false} />
+              <XAxis
+                dataKey="time"
+                tick={{ fill: AXIS, fontSize: 11 }}
+                tickLine={false}
+                axisLine={false}
+                interval={59}
+                minTickGap={24}
+              />
+              <YAxis
+                domain={['auto', 'auto']}
+                orientation="right"
+                tick={{ fill: AXIS, fontSize: 11 }}
+                tickLine={false}
+                axisLine={false}
+                width={56}
+                tickFormatter={(v: number) => formatPrice(v)}
+              />
+              <Tooltip
+                cursor={{ stroke: '#c4cad3', strokeWidth: 1 }}
+                contentStyle={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #dce0e6',
+                  borderRadius: 8,
+                  boxShadow: '0 4px 12px rgba(22,24,29,0.08)',
+                  fontSize: 13,
+                }}
+                labelStyle={{ color: AXIS, fontSize: 12, marginBottom: 2 }}
+                itemStyle={{ color: '#16181d', fontWeight: 600 }}
+                formatter={(v) => [v != null ? formatPrice(Number(v)) : '', 'Harga']}
+                labelFormatter={(l) => `Menit ${l}`}
+              />
+              <ReferenceLine y={initialPrice} stroke="#c4cad3" strokeDasharray="4 4" />
+              <Line
+                type="monotone"
+                dataKey="price"
+                stroke={stroke}
+                strokeWidth={2}
+                dot={false}
+                isAnimationActive={false}
+                activeDot={{ r: 4, fill: stroke, stroke: '#fff', strokeWidth: 2 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        )}
+      </div>
+    </section>
   )
 }
